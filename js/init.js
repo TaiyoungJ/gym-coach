@@ -35,6 +35,7 @@ function popPage() {
     renderLanding(); updateLandingStatus(); updateWeekAlert();
     if (_reloadAfterNav) { _reloadAfterNav = false; loadBackgroundData(); }
   }
+  syncCoverMode(true);   // 운동 화면을 떠났을 수 있으니 외부화면 판을 다시 그린다
 }
 
 /* ── 태블릿 ↔ 폰 레이아웃 전환 ─────────────────────────────── */
@@ -45,6 +46,7 @@ let _resizeTimer = null;
 window.addEventListener('resize', function() {
   clearTimeout(_resizeTimer);
   _resizeTimer = setTimeout(function() {
+    syncCoverMode();   // 접기·펼치기 → 외부화면 모드 켜기/끄기 (js/cover-mode.js, 바뀐 경우에만 동작)
     const nowTablet = isTablet();
     if (nowTablet === _wasTablet) return;
     _wasTablet = nowTablet;
@@ -68,27 +70,9 @@ window.addEventListener('popstate', function() {
   if (pageStack.length) popPage();
 });
 
-/* ── [임시] 화면 크기 측정 표시 ─────────────────────────────── */
-// Z Flip 6 외부화면 인식 기준을 정하기 위한 임시 표시. 숫자를 확인한 뒤 이 블록을 통째로 지울 것.
-// 폭×높이 = 웹앱이 보는 화면 크기, 보이는 높이 = 키보드 등을 뺀 실제 보이는 높이, 배율 = 실제 점 ÷ 웹용 치수
-(function sizeProbe() {
-  const el = document.createElement('div');
-  el.style.cssText = 'position:fixed;top:4px;left:50%;transform:translateX(-50%);z-index:99999;'
-    + 'background:rgba(255,214,10,.92);color:#000;font:700 12px/1.4 sans-serif;padding:3px 8px;'
-    + 'border-radius:8px;pointer-events:none;white-space:nowrap;';
-  document.body.appendChild(el);
-  function update() {
-    const vv = window.visualViewport;
-    const visH = vv ? Math.round(vv.height) : '-';
-    el.textContent = `📏 ${window.innerWidth} × ${window.innerHeight} · 보이는 높이 ${visH} · 배율 ${(window.devicePixelRatio || 1).toFixed(2)}`;
-  }
-  update();
-  window.addEventListener('resize', update);
-  if (window.visualViewport) window.visualViewport.addEventListener('resize', update);
-})();
-
 /* ── Init ──────────────────────────────────────────────────── */
 renderLanding();
 history.replaceState(null, '');
 history.pushState({ page: 'landing' }, '');
 loadBackgroundData();
+syncCoverMode(true);

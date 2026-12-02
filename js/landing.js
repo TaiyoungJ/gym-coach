@@ -42,6 +42,7 @@ function renderLanding() {
       </div>
       <div class="today-card-foot" id="day-swap-slot"></div>
     </div>
+    <div id="wip-banner-slot">${renderWipBanner()}</div>
     <div id="start-btn-area">
       <button class="landing-start-btn" id="start-btn" onclick="startWorkout()">운동 시작하기 →</button>
       <button class="landing-ghost-btn" onclick="startFreeWorkout()">🏃 자유 운동하기</button>

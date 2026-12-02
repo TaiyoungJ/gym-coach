@@ -44,6 +44,7 @@
       "nav   nav"
       "date  quick"
       "today alert"
+      "wip   alert"
       "start alert";
     column-gap: 28px;
     align-items: start;
@@ -54,6 +55,7 @@
   #app.page-landing .today-card         { grid-area: today; }
   #app.page-landing .landing-side       { grid-area: alert; }   /* 주차 알림 + 신체 기록 카드 묶음 */
   #app.page-landing #start-btn-area     { grid-area: start; }
+  #app.page-landing #wip-banner-slot    { grid-area: wip; }   /* 진행 중 운동 이어서 하기 (비어 있으면 높이 0) */
 
   #app.page-landing .landing-date-big { font-size: 34px; }
   #app.page-landing .judge-off-badge  { font-size: 13px; padding: 7px 14px; }

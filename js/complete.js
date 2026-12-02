@@ -161,6 +161,7 @@ async function onComplete() {
   try {
     await apiPost({ action: 'saveResult', data: { date: missionData.date, day: missionData.day, routineName: programName, results } });
     localStorage.setItem('gc_done_' + missionData.date, '1');
+    clearWip();           // 저장됐으니 진행 중 기록은 지운다 (js/workout-autosave.js)
     saveJudgements(missionData.date, judgements);
     prefetchMissions();   // 내일·모레 미션의 "지난 기록"에 오늘 결과가 반영되도록 다시 받아 둠
   } catch(err) {

@@ -46,6 +46,12 @@ let showAddForm    = false;
 const TABLET_MQ = '(min-width: 1000px)';
 function isTablet() { return window.matchMedia(TABLET_MQ).matches; }
 
+// Z 플립 6 외부화면 (2026-12 실측: 앱 안에서 601 × 525, 펼친 화면은 384 × 890).
+// 가로가 세로 이상이고 높이 700 이하·폭 800 이하일 때만 외부화면으로 본다 → 태블릿 가로(1480×924)·펼친 폰은 제외.
+// 키보드가 떠도 innerHeight 는 그대로(보이는 높이만 177로 줄어듦)라 모드가 흔들리지 않는다.
+const COVER_MQ = '(max-height: 700px) and (max-width: 800px) and (min-aspect-ratio: 1/1)';
+function isCover() { return window.matchMedia(COVER_MQ).matches; }
+
 // 현재 렌더 루트(#app 또는 최상단 레이어의 inner)에 화면 클래스를 붙여
 // CSS가 화면별 그리드/폭을 잡을 수 있게 함
 function setPageClass(pageId) {

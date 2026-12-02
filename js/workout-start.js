@@ -77,6 +77,7 @@ async function refreshMission({ showBar = false } = {}) {
   const wasSyncing = missionSyncing;
   missionSyncing = false;
   updateLandingStatus();
+  refreshCoverLanding();   // 외부화면 첫 화면도 최신 루틴으로 (js/cover-mode.js)
   if (wasSyncing) finishSyncBar(!missionCache?.error);
 }
 
@@ -187,6 +188,8 @@ async function startWorkout() {
   repsData = {}; memoData = {}; restData = {}; weightData = {}; isFreeWorkout = false;
   pushPage('dashboard');
   renderMain();
+  beginWip();        // 진행 중 기록 자동 저장 시작 (js/workout-autosave.js)
+  syncCoverMode(true);   // 외부화면이면 운동 중 모드로 (js/cover-mode.js)
 }
 
 /* ── Start Free Workout ───────────────────────────────── */
@@ -205,6 +208,8 @@ async function startFreeWorkout() {
   repsData = {}; memoData = {}; restData = {}; weightData = {};
   pushPage('dashboard');
   renderMain();
+  beginWip();
+  syncCoverMode(true);
   (async () => {
     try {
       const res = await apiGet({ action: 'searchHistory', subAction: 'getExerciseList' });

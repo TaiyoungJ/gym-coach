@@ -1,0 +1,105 @@
+/* ══════════════════════════════════════════════════════════════
+   Z 플립 6 외부화면 "운동 중 모드" (js/cover-mode.js)
+
+   외부화면은 앱 안에서 601 × 525(웹 치수)로 보이지만 실제 화면이 작아서
+   같은 크기의 글씨가 펼친 화면의 절반 정도로 보인다 → 여기선 글씨·버튼을 크게.
+   #cover-root 는 html.cover-on 일 때만 보이고, 모든 레이어·시트 위를 덮는다.
+   ══════════════════════════════════════════════════════════════ */
+
+#cover-root { display: none; }
+html.cover-on, html.cover-on body { overflow: hidden; }
+html.cover-on #cover-root {
+  display: flex; flex-direction: column;
+  position: fixed; inset: 0; z-index: 1000;
+  background: var(--bg); color: var(--text1);
+  padding: 10px 14px;
+  font-size: 22px;
+}
+#cover-root button { font-family: inherit; cursor: pointer; }
+#cover-root button:active { transform: scale(0.96); }
+
+/* ── 운동 시작 전 ── */
+.cv-landing { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; overflow-y: auto; }
+.cv-landing-head { font-size: 22px; font-weight: 800; color: var(--text2); }
+.cv-routine { font-size: 34px; font-weight: 900; color: var(--accent); line-height: 1.25; }
+.cv-msg-big { font-size: 34px; font-weight: 900; }
+.cv-msg-sub { font-size: 22px; color: var(--text2); line-height: 1.4; }
+.cv-start-btn { width: 100%; min-height: 84px; border: none; border-radius: 22px; background: linear-gradient(135deg, #FF8C42, #FF5C00); color: #000; font-size: 34px; font-weight: 900; }
+.cv-ghost-btn { width: 100%; min-height: 64px; border-radius: 20px; background: none; border: 2px solid var(--border2); color: var(--text2); font-size: 24px; font-weight: 800; }
+
+/* 이어서 하기 배너를 크게 */
+.cv-wip { width: 100%; }
+.cv-wip .wip-banner { padding: 20px; border-radius: 22px; margin: 0; }
+.cv-wip .wip-banner-title { font-size: 28px; }
+.cv-wip .wip-banner-sub { font-size: 20px; margin-bottom: 16px; }
+.cv-wip .wip-banner-btns { gap: 12px; }
+.cv-wip .wip-banner-btns button { min-height: 72px; font-size: 26px; border-radius: 18px; }
+
+/* ── 운동 중: 위쪽 줄 ── */
+.cv-top { display: flex; align-items: center; gap: 8px; flex-shrink: 0; margin-bottom: 8px; }
+.cv-arrow { width: 64px; height: 64px; flex-shrink: 0; border-radius: 18px; border: 2px solid var(--border2); background: var(--surface); color: var(--text1); font-size: 26px; }
+.cv-arrow:disabled { opacity: 0.25; }
+.cv-title { flex: 1; min-width: 0; text-align: center; }
+.cv-name { font-size: 28px; font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.2; }
+.cv-pos { font-size: 18px; font-weight: 800; color: var(--text2); margin-right: 8px; }
+.cv-target { font-size: 19px; font-weight: 800; color: var(--accent); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ── 본문 ── */
+.cv-body { flex: 1; min-height: 0; }
+.cv-two { display: flex; gap: 12px; }
+.cv-col { flex: 1.35; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.cv-col-side { flex: 1; }
+.cv-scroll { overflow-y: auto; -webkit-overflow-scrolling: touch; display: flex; flex-direction: column; gap: 10px; padding-bottom: 10px; }
+
+/* 세트 점 */
+.cv-dots { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.cv-dot { width: 48px; height: 48px; border-radius: 50%; border: 2px solid var(--border2); background: none; color: var(--text2); font-size: 18px; font-weight: 900; }
+.cv-dot.done { background: var(--green); border-color: var(--green); color: #000; }
+.cv-dot.cur { border-color: var(--accent); color: var(--accent); box-shadow: 0 0 0 3px rgba(255,140,66,0.3); }
+.cv-dot.done.cur { background: var(--green); color: #000; }
+.cv-dots-label { font-size: 20px; font-weight: 800; color: var(--text2); margin-left: 4px; }
+
+/* [−] 값 [+] */
+.cv-stepper { display: flex; align-items: center; gap: 8px; background: var(--surface); border-radius: 18px; padding: 6px 8px; }
+.cv-step-label { width: 44px; flex-shrink: 0; font-size: 20px; font-weight: 800; color: var(--text2); text-align: center; }
+.cv-step-btn { width: 72px; height: 72px; flex-shrink: 0; border-radius: 16px; border: none; background: var(--surface2); color: var(--text1); font-size: 36px; font-weight: 900; line-height: 1; }
+.cv-step-val { flex: 1; min-width: 0; text-align: center; font-size: 40px; font-weight: 900; font-variant-numeric: tabular-nums; }
+.cv-suggest { color: var(--text3); }
+.cv-pass { color: var(--green); }
+.cv-short { color: #ef4444; }
+.cv-rest { flex-wrap: wrap; row-gap: 2px; }
+.cv-rest .cv-step-label { width: 100%; text-align: left; padding: 2px 6px 0; font-size: 18px; }
+.cv-rest .cv-step-btn { width: 60px; height: 64px; }
+.cv-rest .cv-step-val { font-size: 34px; }
+
+/* 큰 버튼 */
+.cv-done-btn, .cv-next-btn { width: 100%; min-height: 84px; border: none; border-radius: 20px; font-size: 28px; font-weight: 900; color: #000; flex-shrink: 0; }
+.cv-done-btn { background: linear-gradient(135deg, #FF8C42, #FF5C00); }
+.cv-next-btn { background: var(--green); }
+.cv-finish-note { font-size: 22px; font-weight: 800; color: var(--green); text-align: center; padding: 14px 6px; line-height: 1.35; }
+
+/* 메모 버튼 · 지난 기록 */
+.cv-memo-btn { width: 100%; min-height: 72px; border-radius: 18px; border: 2px dashed var(--border2); background: none; color: var(--text2); font-size: 22px; font-weight: 800; text-align: left; padding: 8px 14px; display: flex; flex-direction: column; justify-content: center; }
+.cv-memo-btn.has { border-style: solid; border-color: rgba(255,140,66,0.5); color: var(--accent); }
+.cv-memo-preview { display: block; font-size: 17px; font-weight: 600; color: var(--text1); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.cv-last { font-size: 17px; font-weight: 700; color: var(--text2); line-height: 1.35; padding: 0 4px; }
+
+/* 슈퍼세트 */
+.cv-ss-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.cv-ss-bar .cv-dots { flex: 1; }
+.cv-ss-bar .cv-rest { flex: 1; min-width: 260px; }
+.cv-sub { background: rgba(255,255,255,0.03); border: 2px solid var(--border); border-radius: 20px; padding: 10px; }
+.cv-sub-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 8px; }
+.cv-sub-name { font-size: 24px; font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.cv-sub-target { font-size: 18px; font-weight: 800; color: var(--accent); white-space: nowrap; flex-shrink: 0; }
+.cv-sub-row { display: flex; gap: 10px; align-items: stretch; }
+.cv-sub-wr { flex: 1.35; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.cv-sub-row .cv-memo-btn { flex: 1; min-width: 0; width: auto; }
+
+/* 메모 편집 — 키보드가 떠서 보이는 높이가 177 정도로 줄어도 들어가게 visualViewport 높이에 맞춤 */
+.cv-memo { position: fixed; top: 0; left: 0; right: 0; height: 100%; display: flex; flex-direction: column; gap: 8px; padding: 8px 14px; background: var(--bg); }
+.cv-memo-head { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+.cv-memo-title { flex: 1; min-width: 0; font-size: 22px; font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cv-memo-done { min-width: 110px; min-height: 52px; border: none; border-radius: 16px; background: var(--green); color: #000; font-size: 24px; font-weight: 900; }
+.cv-memo-input { flex: 1; min-height: 0; width: 100%; resize: none; background: var(--surface); border: 2px solid var(--border2); border-radius: 16px; color: var(--text1); font-family: inherit; font-size: 24px; line-height: 1.4; padding: 10px 12px; outline: none; }
+.cv-memo-input:focus { border-color: var(--accent); }
