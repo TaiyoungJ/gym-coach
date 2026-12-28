@@ -193,7 +193,7 @@ function getMission(props, testDate) {
     };
   });
 
-  const lastWeekLog = getLastSessionLog(ss, routineName);
+  const lastWeekLog = getLastSessionLog(ss, routineName, exercises);
   return { date: todayStr, day: dayKor, routineName, exercises: enriched, lastWeekLog };
 }
 
@@ -955,54 +955,91 @@ function findTarget(targetRows, exerciseName, variation) {
 }
 
 // ── getLastSessionLog ────────────────────────────────────────
-function getLastSessionLog(ss, routineName) {
+// 카드의 "지난:" 기록. 두 단계로 찾는다.
+//   1) 같은 루틴의 마지막 수행일 기록 (올해 → 없으면 작년 시트)
+//   2) 거기에 없는 종목은 루틴과 상관없이 그 종목의 가장 최근 기록 (올해 → 없으면 작년 시트)
+// 새해나 루틴 개편 직후에도 지난 기록이 이어지게 하기 위함. 종목마다 date 가 다를 수 있다.
+function getLastSessionLog(ss, routineName, exercises) {
   const thisYear = new Date().getFullYear();
-  let logYear = thisYear;
-  let data    = _getLogData(ss, logYear);
-  if (!data) { logYear = thisYear - 1; data = _getLogData(ss, logYear); }
-  if (!data) return [];
-
-  // 🆕 휴식(I열)은 시트가 시간 서식이라 getValues() 로는 Date 객체로 온다.
-  // (그대로 문자로 바꾸면 "Sat Dec 30 1899 ..." 가 나옴)
-  // 셀에 보이는 텍스트를 그대로 쓰려고 I열만 표시값으로 따로 읽어 짝지어 둔다.
-  const restCol = _getRestColumn(ss, logYear);
+  // 연도별 기록은 필요할 때 한 번만 읽는다 (작년 시트를 매번 읽으면 미션 로딩이 느려짐)
+  const cache  = {};
+  const rowsOf = year => cache[year] || (cache[year] = _getLogRows(ss, year));
+  const years  = [thisYear, thisYear - 1];
 
   // 🆕 "O요일: " 접두사 제거 (saveWorkoutLog의 cleanRoutineName과 동일한 패턴)
   const cleanRoutineName = routineName.replace(/^[가-힣]+요일:\s*/, '');
-  const routineKey        = cleanRoutineName.split(':')[0].trim();
+  const routineKey       = cleanRoutineName.split(':')[0].trim();
 
-  const matchingRows = data.slice(2)
-    .map((row, i) => ({ row, restText: restCol[i] || '' }))
-    .filter(({ row }) =>
+  // 1단계: 같은 루틴의 마지막 수행일
+  let result = [];
+  for (const year of years) {
+    const matching = rowsOf(year).filter(({ row }) =>
       String(row[2]).includes(routineKey) || routineKey.includes(String(row[2]).split(':')[0].trim())
     );
-  if (matchingRows.length === 0) return [];
+    if (matching.length === 0) continue;
+    const lastDate = _latestDate(matching);
+    result = matching.filter(({ row }) => normDate(row[0]) === lastDate).map(_toLastLog);
+    break;
+  }
 
-  const dates    = [...new Set(matchingRows.map(({ row }) => normDate(row[0])))].sort().reverse();
-  const lastDate = dates[0];
-
-  return matchingRows
-    .filter(({ row }) => normDate(row[0]) === lastDate)
-    .map(({ row, restText }) => {
-      const weightList  = String(row[9]).split(',');
-      const weightRaw   = weightList[0].trim();
-      const weightValue = weightRaw ? Number(weightRaw) : Number(row[5]);
-      return {
-        name:         row[3],
-        variation:    row[4],
-        sets:         row[10],
-        reps:         String(row[11]).split(','),
-        weight:       weightValue,
-        // 🆕 세트별 무게 원본 + 날짜/요일 + 세트 간 휴식 (카드의 "지난:" 배지 팝업에서 상세 표시용)
-        weights:      weightList,
-        date:         lastDate,
-        day:          String(row[1]).trim(),
-        rest:         normRest(restText, row[8]),
-        targetWeight: Number(row[5]),
-        targetReps:   Number(row[7]),
-        memo:         String(row[12]).trim(),
-      };
+  // 2단계: 1단계에 없는 종목은 종목별 최근 기록 (한 세트도 안 한 기록은 제외)
+  const keyOf = (name, variation) => `${variation || ''}${name || ''}`.replace(/\s/g, '');
+  const found = new Set(result.map(r => keyOf(r.name, r.variation)));
+  (exercises || [])
+    .reduce((list, ex) => list.concat(ex.isSuperset ? ex.subExercises : [ex]), [])
+    .forEach(ex => {
+      const key = keyOf(ex.name, ex.variation);
+      if (found.has(key)) return;
+      for (const year of years) {
+        const matching = rowsOf(year).filter(({ row }) =>
+          keyOf(row[3], row[4]) === key && Number(row[10]) > 0
+        );
+        if (matching.length === 0) continue;
+        const lastDate = _latestDate(matching);
+        result.push(_toLastLog(matching.find(({ row }) => normDate(row[0]) === lastDate)));
+        found.add(key);
+        break;
+      }
     });
+
+  return result;
+}
+
+function _latestDate(rows) {
+  return rows.map(({ row }) => normDate(row[0])).sort().pop();
+}
+
+// 운동결과 한 줄 → 앱이 쓰는 지난 기록 형태
+function _toLastLog({ row, restText }) {
+  const weightList  = String(row[9]).split(',');
+  const weightRaw   = weightList[0].trim();
+  const weightValue = weightRaw ? Number(weightRaw) : Number(row[5]);
+  return {
+    name:         row[3],
+    variation:    row[4],
+    sets:         row[10],
+    reps:         String(row[11]).split(','),
+    weight:       weightValue,
+    // 🆕 세트별 무게 원본 + 날짜/요일 + 세트 간 휴식 (카드의 "지난:" 배지 팝업에서 상세 표시용)
+    weights:      weightList,
+    date:         normDate(row[0]),
+    day:          String(row[1]).trim(),
+    rest:         normRest(restText, row[8]),
+    targetWeight: Number(row[5]),
+    targetReps:   Number(row[7]),
+    memo:         String(row[12]).trim(),
+  };
+}
+
+// 운동결과 시트의 데이터 줄(머리글 2줄 제외)을 { row, restText } 로 읽는다. 시트가 없거나 비었으면 [].
+// 🆕 휴식(I열)은 시트가 시간 서식이라 getValues() 로는 Date 객체로 온다.
+// (그대로 문자로 바꾸면 "Sat Dec 30 1899 ..." 가 나옴)
+// 셀에 보이는 텍스트를 그대로 쓰려고 I열만 표시값으로 따로 읽어 짝지어 둔다.
+function _getLogRows(ss, year) {
+  const data = _getLogData(ss, year);
+  if (!data) return [];
+  const restCol = _getRestColumn(ss, year);
+  return data.slice(2).map((row, i) => ({ row, restText: restCol[i] || '' }));
 }
 
 // ── normRest ─────────────────────────────────────────────────
