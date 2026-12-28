@@ -134,6 +134,16 @@ function doPost(e) {
   }
 }
 
+// ── parseDeload ─────────────────────────────────────────────
+// 목표치 메모에 "디로드"가 있으면 디로드 종목. "디로드 2세트"처럼 세트 수가 있으면 루틴 문서의 세트 수 대신 쓴다.
+// "디로드 끝", "디로드 이후 복귀"처럼 디로드가 아닌 메모는 제외. sets = null 이면 세트 수는 루틴 그대로.
+function parseDeload(memo) {
+  const text = String(memo || '');
+  if (!/디로드(?!\s*(끝|종료|후|이후|전(?![가-힣])|없음))/.test(text)) return { deload: false, sets: null };
+  const m = text.match(/(\d+)\s*세트/);
+  return { deload: true, sets: m && Number(m[1]) > 0 ? Number(m[1]) : null };
+}
+
 // ── getMission ──────────────────────────────────────────────
 // 🆕 testDate 인자 추가: 값이 있으면 "오늘"인 척 그 날짜를 사용
 function getMission(props, testDate) {
@@ -156,32 +166,39 @@ function getMission(props, testDate) {
 
   const enriched = exercises.map(ex => {
     if (ex.isSuperset) {
+      const subExercises = ex.subExercises.map(sub => {
+        const match = findTarget(targetRows, sub.name, sub.variation);
+        return {
+          name:         sub.name,
+          variation:    sub.variation || '',
+          bodyPart:     match ? String(match[2]).trim() : '',
+          targetWeight: match ? Number(match[5]) : null,
+          targetReps:   match ? Number(match[6]) : null,
+          memo:         match ? String(match[7]).trim() : '',
+          repRange:     sub.repRange || null,
+          isMain:       !!sub.isMain,
+          deload:       parseDeload(match && match[7]).deload,
+        };
+      });
+      // 세트 수는 슈퍼세트 전체가 함께 쓰므로, 하위 종목이 모두 디로드일 때만 바꾼다
+      const subDeloads = subExercises.map(sub => parseDeload(sub.memo));
+      const deloadSets = subDeloads.length && subDeloads.every(d => d.deload)
+        ? Math.max(...subDeloads.map(d => d.sets || 0)) : 0;
       return {
         name:         ex.name,
         variation:    ex.variation || '',
-        sets:         ex.sets,
+        sets:         deloadSets || ex.sets,
         tag:          ex.tag || null,
         isSuperset:   true,
-        subExercises: ex.subExercises.map(sub => {
-          const match = findTarget(targetRows, sub.name, sub.variation);
-          return {
-            name:         sub.name,
-            variation:    sub.variation || '',
-            bodyPart:     match ? String(match[2]).trim() : '',
-            targetWeight: match ? Number(match[5]) : null,
-            targetReps:   match ? Number(match[6]) : null,
-            memo:         match ? String(match[7]).trim() : '',
-            repRange:     sub.repRange || null,
-            isMain:       !!sub.isMain,
-          };
-        }),
+        subExercises,
       };
     }
-    const match = findTarget(targetRows, ex.name, ex.variation);
+    const match  = findTarget(targetRows, ex.name, ex.variation);
+    const deload = parseDeload(match && match[7]);
     return {
       name:         ex.name,
       variation:    ex.variation || '',
-      sets:         ex.sets,
+      sets:         deload.sets || ex.sets,
       tag:          ex.tag || null,
       isSuperset:   false,
       bodyPart:     match ? String(match[2]).trim() : '',
@@ -190,6 +207,7 @@ function getMission(props, testDate) {
       memo:         match ? String(match[7]).trim() : '',
       repRange:     ex.repRange || null,
       isMain:       !!ex.isMain,
+      deload:       deload.deload,
     };
   });
 
@@ -521,9 +539,11 @@ ${condition ? '3. 아래 컨디션·특이사항을 보고, 오늘 어떤 종목
 - exercises: 오늘 할 종목과 목표 (targetWeight = 목표 무게, targetReps = 목표 횟수, isMain = 주요 종목)
 - lastWeekLog: 종목별 지난 기록 (weights = 세트별 무게, reps = 세트별 횟수). 종목마다 날짜(date)가 다를 수 있음
 - lastWeekLog 의 memo 에 있는 "[판정]" 줄: 지난번에 앱이 내린 판정. ✅ = 통과해서 횟수 올림, 🎉 = 범위 상단 도달로 무게 올림, ❌ = 미달이라 같은 횟수 유지
+- deload 가 true 인 종목: 일부러 가볍게 하는 디로드 종목. sets(세트 수)와 목표가 평소보다 적은 게 정상이고 판정도 하지 않음
 - progress: 종목별 현재 단계. "범위 8~10 · 2단계 / 3단계"는 8회부터 10회까지 한 회씩 올리는 중 두 번째라는 뜻이고, "이번 주 다 채우면 증량"은 오늘 목표를 채우면 다음에 무게를 올린다는 뜻
 
 [지킬 것]
+- 디로드 종목은 기록 향상이나 판정 통과를 노리라고 하지 말고, 정해진 세트만 가볍게 하며 자세와 회복에 집중하게 할 것. 지난 기록과는 "얼마나 가벼워졌는지"만 비교할 것
 - 데이터에 없는 내용은 추측하지 말 것. 지난 기록이 없는 종목은 비교하지 말 것
 - 목표 무게와 횟수는 앱이 정한 값이니 바꾸라고 하지 말 것
 - "화이팅", "잘하고 있어" 같은 뻔한 칭찬만으로 문장을 채우지 말 것
@@ -955,11 +975,13 @@ function findTarget(targetRows, exerciseName, variation) {
 //   1) 같은 루틴의 마지막 수행일 기록 (올해 → 없으면 작년 시트)
 //   2) 거기에 없는 종목은 루틴과 상관없이 그 종목의 가장 최근 기록 (올해 → 없으면 작년 시트)
 // 새해나 루틴 개편 직후에도 지난 기록이 이어지게 하기 위함. 종목마다 date 가 다를 수 있다.
+// 앱이 메모에 [디로드] 를 남긴 기록은 건너뛴다 → 디로드가 끝나면 디로드 전 기록과 비교된다.
 function getLastSessionLog(ss, routineName, exercises) {
   const thisYear = new Date().getFullYear();
   // 연도별 기록은 필요할 때 한 번만 읽는다 (작년 시트를 매번 읽으면 미션 로딩이 느려짐)
   const cache  = {};
-  const rowsOf = year => cache[year] || (cache[year] = _getLogRows(ss, year));
+  const rowsOf = year => cache[year] || (cache[year] = _getLogRows(ss, year)
+    .filter(({ row }) => !String(row[12]).trim().startsWith('[디로드]')));
   const years  = [thisYear, thisYear - 1];
 
   // 🆕 "O요일: " 접두사 제거 (saveWorkoutLog의 cleanRoutineName과 동일한 패턴)

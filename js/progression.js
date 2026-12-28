@@ -6,6 +6,8 @@
 //   · 단계 목표 = 목표치 시트의 목표 횟수(targetReps), 바닥 = 목표 × 바닥 비율 반올림 (기본 80%)
 //   · 목표 세트 수 = 메인/보조 × 2~5세트 표 값 (1세트는 1, 6세트 이상은 5세트 칸의 방지턱 수 유지)
 //   · 목표 무게보다 낮춘 세트는 횟수와 상관없이 미달
+//   · 디로드 종목(목표치 메모에 "디로드", GAS → deload)은 판정하지 않고 메모 맨 윗줄에 [디로드] 를 남긴다.
+//     GAS 가 이 표시를 보고 "지난 기록"에서 디로드 기록을 건너뛴다.
 //
 // item = { sets, isMain, repRange: {low, high}, targetReps, targetWeight }
 //   슈퍼세트 서브 종목은 sets 가 없으므로 상위 카드의 sets 를 넣어서 넘긴다.
@@ -17,7 +19,7 @@ function progressionOpts() {
   return getSettings().progression;
 }
 function isJudged(item) {
-  return !!(item && item.repRange && item.targetReps > 0 && item.sets > 0 && progressionOpts().enabled);
+  return !!(item && !item.deload && item.repRange && item.targetReps > 0 && item.sets > 0 && progressionOpts().enabled);
 }
 function floorReps(target) {
   return Math.round(target * progressionOpts().floorPct / 100);
@@ -50,6 +52,7 @@ function setStatus(item, setNum, repsVal, weightVal) {
 
 // 카드 상단 "범위 8~10 · 2단계 / 3단계"
 function stageLabel(item) {
+  if (item && item.deload) return '🌿 디로드 · 오늘은 가볍게';
   if (!isJudged(item)) return '';
   const { low, high } = item.repRange;
   const total = high - low + 1;
@@ -111,7 +114,8 @@ function renderJudgeSummary(list) {
     const n = list.filter(j => j.kind === kind).length;
     return n ? `<span class="judge-count judge-${kind}">${k.icon} ${k.label} ${n}</span>` : '';
   }).join('');
-  const rows = list.map(j => {
+  const deloadN = list.filter(j => j.kind === 'deload').length;
+  const rows = list.filter(j => j.kind !== 'deload').map(j => {
     const k = JUDGE_KINDS[j.kind];
     // kind 가 없는 옛 형식(업데이트 당일에 이미 저장된 판정)은 문구 그대로
     if (!k) return `
@@ -133,6 +137,7 @@ function renderJudgeSummary(list) {
       <div class="judge-title">📊 오늘의 판정</div>
       ${counts ? `<div class="judge-counts">${counts}</div>` : ''}
       ${rows}
+      ${deloadN ? `<div class="judge-deload">🌿 디로드 ${deloadN}종목 · 오늘은 판정을 쉬어요</div>` : ''}
     </div>`;
 }
 
@@ -141,6 +146,11 @@ function prependJudgeMemo(judge, memo) {
   if (!judge) return memo;
   const line = `[판정] ${judge.icon} ${judge.text}`;
   return memo ? `${line}\n${memo}` : line;
+}
+
+// 디로드 표시. 생략한 종목에도 붙인다 (GAS 가 그날 기록을 통째로 건너뛰도록).
+function prependDeloadMemo(memo) {
+  return memo ? `[디로드]\n${memo}` : '[디로드]';
 }
 
 function saveJudgements(dateIso, list) {

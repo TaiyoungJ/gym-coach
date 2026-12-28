@@ -90,21 +90,33 @@ function initSlideBtn() {
 /* ── 이중 진행 판정 (js/progression.js) ───────────────────────── */
 // results 는 exercises 와 같은 순서. 판정 대상({8~10} 표기가 있는 종목)의 메모 맨 윗줄에 [판정] 을 넣고,
 // 메인 화면 "오늘 운동 완료!" 카드용 목록 [{ name, kind, next, icon, text }] 을 돌려준다. 생략한 종목은 판정하지 않는다.
+// 디로드 종목은 판정 대신 메모에 [디로드] 를 넣고 kind: 'deload' 로 담는다 (판정 기능이 꺼져 있어도 메모 표시는 남긴다).
 function applyJudgements(results) {
   const list = [];
+  const addDeload = (name, target, isSkipped) => {
+    target.memo = prependDeloadMemo(target.memo);
+    if (!isSkipped && progressionOpts().enabled) list.push({ name, kind: 'deload' });
+  };
   results.forEach((r, i) => {
     const ex = exercises[i];
-    if (!ex || r.skipped) return;
+    if (!ex) return;
     if (r.isSuperset) {
       r.subResults.forEach((sub, si) => {
+        if (ex.subExercises[si].deload) {
+          addDeload(ex.subExercises[si].displayName || sub.name, sub, r.skipped);
+          return;
+        }
+        if (r.skipped) return;
         const judge = judgeExercise(judgeItem(ex, ex.subExercises[si]), sub.reps, sub.weights);
         if (!judge) return;
         sub.memo = prependJudgeMemo(judge, sub.memo);
         list.push({ name: ex.subExercises[si].displayName || sub.name, ...judge });
       });
-      r.memo = r.subResults.map(sub => sub.memo).filter(Boolean).join(' / ');
+      if (!r.skipped) r.memo = r.subResults.map(sub => sub.memo).filter(Boolean).join(' / ');
       return;
     }
+    if (ex.deload) { addDeload(ex.displayName || r.name, r, r.skipped); return; }
+    if (r.skipped) return;
     const judge = judgeExercise(judgeItem(ex), r.reps, r.weights);
     if (!judge) return;
     r.memo = prependJudgeMemo(judge, r.memo);

@@ -155,6 +155,7 @@ async function startWorkout() {
           targetReps:   sub.targetReps || 0,
           repRange:     sub.repRange || null,
           isMain:       !!sub.isMain,
+          deload:       !!sub.deload,
           lastRecord:   lastEx ? `${lastEx.weight}kg · ${lastEx.reps.join(', ')}회` : null,
           lastDetail:   buildLastDetail(lastEx),
         };
@@ -177,6 +178,7 @@ async function startWorkout() {
       targetReps:   ex.targetReps || 0,
       repRange:     ex.repRange || null,
       isMain:       !!ex.isMain,
+      deload:       !!ex.deload,
       lastRecord,
       lastDetail:   buildLastDetail(lastEx),
     };

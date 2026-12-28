@@ -307,6 +307,7 @@
     .judge-tag { display: inline-block; font-size: 11px; font-weight: 800; color: var(--judge-c); border: 1px solid var(--judge-c); border-radius: 6px; padding: 0 6px; margin-left: 4px; white-space: nowrap; }
     .judge-next { font-size: 17px; font-weight: 800; color: var(--judge-c); margin-top: 2px; }
     .judge-next span { font-size: 12px; font-weight: 700; color: var(--text2); margin-right: 2px; }
+    .judge-deload { font-size: 14px; font-weight: 700; color: var(--text1); padding: 10px 0 2px; word-break: keep-all; }
     .judge-old { font-size: 13px; font-weight: 600; color: var(--text2); }
     .judge-up { --judge-c: var(--accent); }
     .judge-pass { --judge-c: var(--green); }

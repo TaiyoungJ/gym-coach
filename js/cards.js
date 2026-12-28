@@ -253,7 +253,7 @@ function renderCards() {
 // 판정용 item — 슈퍼세트 서브 종목은 세트 수를 상위 카드에서 가져온다
 function judgeItem(ex, sub) {
   const t = sub || ex;
-  return { sets: ex.sets, isMain: t.isMain, repRange: t.repRange, targetReps: t.targetReps, targetWeight: t.targetWeight };
+  return { sets: ex.sets, isMain: t.isMain, repRange: t.repRange, targetReps: t.targetReps, targetWeight: t.targetWeight, deload: t.deload };
 }
 // 세트 칸(set-col) 클래스: 방지턱 세트는 은은한 파랑 테두리 (입력이 끝나면 done 초록이 덮음)
 function setColZoneClass(item, setNum) {
