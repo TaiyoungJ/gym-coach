@@ -11,7 +11,7 @@
 //   슈퍼세트 서브 종목은 sets 가 없으므로 상위 카드의 sets 를 넣어서 넘긴다.
 //
 // localStorage
-//   gc_judge_<날짜> = [{ name, icon, text }]  — 메인 화면 "오늘 운동 완료!" 카드에 그날 하루만 표시
+//   gc_judge_<날짜> = [{ name, kind, next, icon, text }]  — 메인 화면 "오늘 운동 완료!" 카드에 그날 하루만 표시
 
 function progressionOpts() {
   return getSettings().progression;
@@ -59,7 +59,8 @@ function stageLabel(item) {
 }
 
 // 종목 판정 — reps/weights 는 세트 순서대로 (미입력 = 0). 판정 대상이 아니면 null.
-// 미달 이유는 ① 목표 세트 → ② 방지턱 세트 순서로 첫 번째 것만 보여준다.
+//   icon·text = 엑셀 메모 [판정] 용. 미달 이유는 ① 목표 세트 → ② 방지턱 세트 순서로 첫 번째 것만 적는다.
+//   kind·next = 화면용 (renderJudgeSummary). 한 세트라도 무게를 낮췄으면 다른 미달보다 'weightCut' 이 우선.
 function judgeExercise(item, reps, weights) {
   if (!isJudged(item)) return null;
   const target = item.targetReps;
@@ -78,10 +79,61 @@ function judgeExercise(item, reps, weights) {
     return null;
   };
 
-  const fail = check(1, goalN, target, '목표') || check(goalN + 1, item.sets, floorReps(target), '바닥');
-  if (fail) return { icon: '❌', text: `${fail} ${keep}` };
-  if (target >= item.repRange.high) return { icon: '🎉', text: `상단 도달 → 무게 한 칸↑, ${item.repRange.low}회로 리셋` };
-  return { icon: '✅', text: `통과 → 다음 주 ${target + 1}회` };
+  const goalFail = check(1, goalN, target, '목표');
+  const fail     = goalFail || check(goalN + 1, item.sets, floorReps(target), '바닥');
+  if (fail) {
+    const cut = (item.targetWeight || 0) > 0 && weights.slice(0, item.sets).some(w => w < item.targetWeight);
+    return {
+      kind: cut ? 'weightCut' : goalFail ? 'goalMiss' : 'floorMiss',
+      next: `${target}회 그대로`,
+      icon: '❌', text: `${fail} ${keep}`,
+    };
+  }
+  if (target >= item.repRange.high) return {
+    kind: 'up', next: `무게 한 칸↑ · ${item.repRange.low}회부터`,
+    icon: '🎉', text: `상단 도달 → 무게 한 칸↑, ${item.repRange.low}회로 리셋`,
+  };
+  return { kind: 'pass', next: `${target + 1}회`, icon: '✅', text: `통과 → 다음 주 ${target + 1}회` };
+}
+
+/* ── 판정 화면 (완료 카드 · 홈 "오늘 운동 완료!" 카드 공용) ── */
+// tag 가 true 인 종류는 종목명 옆에 라벨을 함께 보여준다 (⚠️ 가 두 가지 뜻이라 구분용)
+const JUDGE_KINDS = {
+  up:        { icon: '🎉', label: '증량' },
+  pass:      { icon: '✅', label: '통과' },
+  goalMiss:  { icon: '⚠️', label: '목표 미달', tag: true },
+  weightCut: { icon: '⚠️', label: '중량 감축', tag: true },
+  floorMiss: { icon: '🔁', label: '바닥 미달', tag: true },
+};
+function renderJudgeSummary(list) {
+  if (!list.length) return '';
+  const counts = Object.entries(JUDGE_KINDS).map(([kind, k]) => {
+    const n = list.filter(j => j.kind === kind).length;
+    return n ? `<span class="judge-count judge-${kind}">${k.icon} ${k.label} ${n}</span>` : '';
+  }).join('');
+  const rows = list.map(j => {
+    const k = JUDGE_KINDS[j.kind];
+    // kind 가 없는 옛 형식(업데이트 당일에 이미 저장된 판정)은 문구 그대로
+    if (!k) return `
+      <div class="judge-row">
+        <div class="judge-icon">${j.icon}</div>
+        <div class="judge-body"><div class="judge-name">${escXml(j.name)}</div><div class="judge-old">${escXml(j.text)}</div></div>
+      </div>`;
+    return `
+      <div class="judge-row judge-${j.kind}">
+        <div class="judge-icon">${k.icon}</div>
+        <div class="judge-body">
+          <div class="judge-name">${escXml(j.name)}${k.tag ? ` <span class="judge-tag">${k.label}</span>` : ''}</div>
+          <div class="judge-next"><span>다음</span> ${escXml(j.next)}</div>
+        </div>
+      </div>`;
+  }).join('');
+  return `
+    <div class="judge-list">
+      <div class="judge-title">📊 오늘의 판정</div>
+      ${counts ? `<div class="judge-counts">${counts}</div>` : ''}
+      ${rows}
+    </div>`;
 }
 
 // 메모 맨 윗줄에 판정을 넣는다. 직접 쓴 메모는 그 아래로.

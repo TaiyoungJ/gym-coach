@@ -62,15 +62,7 @@ function renderJudgeOffBadge() {
 function renderJudgeList() {
   const list = readJudgements();
   if (!list.length || !getSettings().progression.enabled) return '';
-  return `
-    <div class="judge-list">
-      <div class="judge-title">📊 오늘의 판정</div>
-      ${list.map(j => `
-        <div class="judge-row">
-          <span class="judge-name">${escXml(j.name)}</span>
-          <span class="judge-text">${j.icon} ${escXml(j.text)}</span>
-        </div>`).join('')}
-    </div>`;
+  return renderJudgeSummary(list);
 }
 
 function updateLandingStatus() {

@@ -89,7 +89,7 @@ function initSlideBtn() {
 
 /* ── 이중 진행 판정 (js/progression.js) ───────────────────────── */
 // results 는 exercises 와 같은 순서. 판정 대상({8~10} 표기가 있는 종목)의 메모 맨 윗줄에 [판정] 을 넣고,
-// 메인 화면 "오늘 운동 완료!" 카드용 목록 [{ name, icon, text }] 을 돌려준다. 생략한 종목은 판정하지 않는다.
+// 메인 화면 "오늘 운동 완료!" 카드용 목록 [{ name, kind, next, icon, text }] 을 돌려준다. 생략한 종목은 판정하지 않는다.
 function applyJudgements(results) {
   const list = [];
   results.forEach((r, i) => {
@@ -157,7 +157,7 @@ async function onComplete() {
   const completeArea = document.getElementById('completeArea');
   if (completeArea) completeArea.innerHTML = '<div style="text-align:center;padding:20px;color:var(--text2);font-size:14px;font-weight:700;">저장 중...</div>';
 
-  // 1단계: 운동 결과 저장 — 실패 시 슬라이드 버튼 복구 후 중단
+  // 운동 결과 저장 — 실패 시 슬라이드 버튼 복구 후 중단
   try {
     await apiPost({ action: 'saveResult', data: { date: missionData.date, day: missionData.day, routineName: programName, results } });
     localStorage.setItem('gc_done_' + missionData.date, '1');
@@ -170,37 +170,19 @@ async function onComplete() {
     return;
   }
 
-  // 2단계: AI 피드백 — 실패해도 일지 저장은 가능
-  if (completeArea) completeArea.innerHTML = '<div style="text-align:center;padding:20px;color:var(--text2);font-size:14px;font-weight:700;">피드백 받는 중...</div>';
-  let outroText = '오늘도 수고했어! 💪';
-  let outroSummary = '';
-
-  try {
-    const outroType = isFreeWorkout ? 'freeOutro' : 'outro';
-    const outroPayload = isFreeWorkout
-      ? { results, condition }
-      : { mission: missionData, results, condition };
-    const outro = await apiPost({ action: 'getCoaching', type: outroType, missionData: outroPayload });
-    outroText = outro.text || '오늘도 수고했어! 💪';
-    outroSummary = outro.summary || '';
-  } catch(err) {
-    // AI 호출 실패 — 기본값으로 계속 진행
-  }
-
   outroWorkoutData = {
     date:             missionData.date,
     day:              missionData.day,
     routineName:      programName,
     results,
     condition,
-    outroSummary,
     conditionSummary: condition
   };
   const outroEl = document.createElement('div');
   outroEl.className = 'outro-card';
   outroEl.innerHTML = `
-      <div class="outro-label">🔥 오늘의 피드백</div>
-      <div class="outro-text">${outroText}</div>
+      <div class="outro-label">✅ 저장 완료</div>
+      ${renderJudgeSummary(judgements) || '<div class="outro-msg">오늘도 수고했어! 💪</div>'}
       <button id="logSaveBtn" class="done-btn" style="margin-top:14px;" onclick="onSaveWorkoutLog()">📝 운동일지 저장</button>
       <button class="complete-btn" style="margin-top: 14px; background: linear-gradient(135deg, #22C55E, #15803D); color: #000;" onclick="history.back()">끝</button>
     `;

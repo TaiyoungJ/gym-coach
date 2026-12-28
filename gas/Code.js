@@ -495,32 +495,41 @@ function getCoaching(type, missionData, props) {
 자기 지칭: 형
 톤: 친근한 동네 형, 단호하지만 따뜻한 말투
 
-[중량 보정 규칙 — 피드백 시 활용]
+[중량 보정 규칙 — 코치 메시지에 활용]
 - 바벨류: 설정중량 + 20kg (예: 40kg 설정 → 실제 60kg)
 - 플레이트 로드 머신: 설정중량 × 2 (예: 35kg → 실제 70kg)
 - 원 플레이트 로드 티바 머신 / 핀 로드 머신 / 케이블 / 덤벨 / 픽스드 바 : 보정 없음`;
 
-  const summaryInstruction =
-    `\n\n위 피드백을 다 쓴 다음, 반드시 아래 형식으로 일지용 한 줄 요약을 추가해줘. 피드백 본문과 빈 줄 하나로 구분해줘.
-[SUMMARY]오늘 운동 핵심 한 줄 요약[/SUMMARY]
-(예: [SUMMARY]전체 볼륨 상향, 벤치 최고 중량 100kg 달성[/SUMMARY])`;
-
   let userPrompt;
-  let isOutroType = false;
 
   if (type === 'intro') {
     const mission   = missionData?.mission || missionData;
     const condition = missionData?.condition
       ? `\n컨디션·특이사항: ${missionData.condition}` : '';
+    // 구버전 앱은 progress 를 보내지 않는다
+    const progress = missionData?.progress?.length
+      ? `\n종목별 진행 단계(progress): ${JSON.stringify(missionData.progress)}` : '';
     userPrompt =
-      `오늘 운동 시작 전 인트로 코멘트를 써줘.
-아래 세 단락으로 나눠서 써줘. 각 단락 사이에 빈 줄 하나씩 넣어줘.
+      `오늘 운동 시작 전 코치 메시지를 써줘.
+전체 4~5문장으로 짧게, 아래 순서대로 단락을 나누고 단락 사이에 빈 줄 하나씩 넣어줘.
 
-1. 지난 기록 간단히 언급 (1-2문장)
-2. 오늘 운동에서 집중할 포인트 (1-2문장)
-3. 짧은 응원 한마디 (1문장)
+1. 주요 종목 1~2개의 지난 기록과 오늘 목표를 숫자로 비교 (1-2문장)
+2. 지난 판정과 현재 단계를 바탕으로 오늘 노릴 포인트 딱 한 가지 (1문장)
+${condition ? '3. 아래 컨디션·특이사항을 보고, 오늘 어떤 종목에서 무엇을 조심할지 (1문장)\n4' : '3'}. 짧은 응원 한마디 (1문장)
 
-오늘 미션 데이터: ${JSON.stringify(mission, null, 2)}${condition}`;
+[데이터 읽는 법]
+- exercises: 오늘 할 종목과 목표 (targetWeight = 목표 무게, targetReps = 목표 횟수, isMain = 주요 종목)
+- lastWeekLog: 종목별 지난 기록 (weights = 세트별 무게, reps = 세트별 횟수). 종목마다 날짜(date)가 다를 수 있음
+- lastWeekLog 의 memo 에 있는 "[판정]" 줄: 지난번에 앱이 내린 판정. ✅ = 통과해서 횟수 올림, 🎉 = 범위 상단 도달로 무게 올림, ❌ = 미달이라 같은 횟수 유지
+- progress: 종목별 현재 단계. "범위 8~10 · 2단계 / 3단계"는 8회부터 10회까지 한 회씩 올리는 중 두 번째라는 뜻이고, "이번 주 다 채우면 증량"은 오늘 목표를 채우면 다음에 무게를 올린다는 뜻
+
+[지킬 것]
+- 데이터에 없는 내용은 추측하지 말 것. 지난 기록이 없는 종목은 비교하지 말 것
+- 목표 무게와 횟수는 앱이 정한 값이니 바꾸라고 하지 말 것
+- "화이팅", "잘하고 있어" 같은 뻔한 칭찬만으로 문장을 채우지 말 것
+- **, #, - 같은 마크다운 기호와 단락 번호를 쓰지 말 것
+
+오늘 미션 데이터: ${JSON.stringify(mission, null, 2)}${progress}${condition}`;
 
   } else if (type === 'freeIntro') {
     const userMessage = missionData?.userMessage || '';
@@ -531,36 +540,6 @@ function getCoaching(type, missionData, props) {
 사용자 메시지: ${combined || '(없음)'}
 
 사용자가 말한 내용을 바탕으로 짧고 실질적인 조언과 응원을 해줘 (3-4문장).`;
-
-  } else if (type === 'outro') {
-    isOutroType = true;
-    const conditionRaw = missionData?.condition || '';
-    const condition = conditionRaw ? `\n컨디션·특이사항: ${conditionRaw}` : '';
-    userPrompt =
-      `오늘 운동 완료 후 아웃트로 피드백을 써줘.
-아래 세 단락으로 나눠서 써줘. 각 단락 사이에 빈 줄 하나씩 넣어줘.
-
-1. 오늘 수행 결과 총평 (1-2문장)
-2. 잘한 점 또는 개선 점 구체적으로 (2-3문장)
-3. 오늘 마무리 한마디 (1문장)
-
-오늘 결과 데이터: ${JSON.stringify(missionData, null, 2)}${condition}` + summaryInstruction;
-
-  } else if (type === 'freeOutro') {
-    isOutroType = true;
-    const conditionRaw = missionData?.condition || '';
-    const condition = conditionRaw || '(없음)';
-    userPrompt =
-      `자유 운동 완료 후 피드백을 써줘.
-오늘은 루틴 없이 자유롭게 구성한 운동이야. 목표 중량 비교 대신 오늘 한 운동 자체에 집중해서 피드백해줘.
-아래 세 단락으로 나눠서 써줘. 각 단락 사이에 빈 줄 하나씩 넣어줘.
-
-1. 오늘 선택한 종목 구성이나 볼륨에 대한 총평 (1-2문장)
-2. 컨디션·특이사항을 반영한 코멘트 또는 다음에 참고할 점 (2-3문장)
-3. 마무리 한마디 (1문장)
-
-컨디션·특이사항: ${condition}
-오늘 결과 데이터: ${JSON.stringify(missionData?.results || [], null, 2)}` + summaryInstruction;
 
   } else {
     return { text: '알 수 없는 코칭 타입입니다.' };
@@ -577,7 +556,7 @@ function getCoaching(type, missionData, props) {
       },
       payload: JSON.stringify({
         model:      'claude-sonnet-5',
-        max_tokens: isOutroType ? 2400 : 900,
+        max_tokens: 900,
         system:     systemPrompt,
         messages:   [{ role: 'user', content: userPrompt }],
       }),
@@ -621,9 +600,6 @@ function getCoaching(type, missionData, props) {
       finalText += '\n\n(⚠️ 답변이 길어서 일부 잘렸어요)';
     }
 
-    if (isOutroType) {
-      return parseOutroText(finalText);
-    }
     return { text: finalText };
 
   } catch (err) {
@@ -631,17 +607,6 @@ function getCoaching(type, missionData, props) {
     Logger.log('getCoaching 함수 예외 발생: ' + err.message);
     return { text: '코치 메시지를 불러오는 중 오류가 발생했어요. 다시 시도해주세요.', error: true };
   }
-}
-
-// ── parseOutroText ────────────────────────────────────────
-// 🆕 컨디션 요약은 더 이상 API가 생성하지 않으므로 [CONDITION_SUMMARY] 파싱 제거
-function parseOutroText(rawText) {
-  const summaryMatch = rawText.match(/\[SUMMARY\]([\s\S]*?)\[\/SUMMARY\]/);
-  const summary       = summaryMatch ? summaryMatch[1].trim() : '';
-  const text = rawText
-    .replace(/\[SUMMARY\][\s\S]*?\[\/SUMMARY\]/, '')
-    .trim();
-  return { text, summary };
 }
 
 // ── openWorkoutLogDoc ──────────────────────────────────────
@@ -686,7 +651,7 @@ function openOrCreateYearLogDoc(year) {
 
 // ── saveWorkoutLog ─────────────────────────────────────────
 function saveWorkoutLog(data, props) {
-  const { date, day, routineName, results, outroSummary, conditionSummary } = data;
+  const { date, day, routineName, results, conditionSummary } = data;
 
   const doc  = openWorkoutLogDoc(date, props);
   const body = doc.getBody();
@@ -724,15 +689,6 @@ function saveWorkoutLog(data, props) {
       para.editAsText().setBold(0, line.boldEnd, true);
     }
   });
-
-  if (outroSummary) {
-    // 운동 목록과 코치 요약 사이 빈 줄
-    body.insertParagraph(idx++, '');
-    // ✅ 아웃트로 요약: 이모지 앞 공백 두 칸
-    const summaryText = `  💬 ${outroSummary}`;
-    const commentPara = body.insertParagraph(idx++, summaryText);
-    commentPara.editAsText().setItalic(0, summaryText.length - 1, true);
-  }
 
   body.insertHorizontalRule(idx);
 

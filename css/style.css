@@ -96,6 +96,7 @@
     .intro-card-inner { background: rgba(255,140,66,0.05); border: 1.5px solid rgba(255,140,66,0.22); border-radius: 13px; padding: 12px 14px; }
     .intro-card-label { font-size: 10px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); margin-bottom: 8px; }
     .intro-card-text { font-size: 15px; color: var(--text1); line-height: 1.9; word-break: keep-all; }
+    .intro-refresh-btn { display: block; margin-top: 10px; background: none; border: 1.5px solid rgba(255,140,66,0.3); color: var(--accent); font-size: 13px; font-weight: 700; padding: 6px 14px; border-radius: 20px; cursor: pointer; font-family: inherit; }
     .ex-card.collapsed { cursor: pointer; }
     .ex-card.collapsed:active { opacity: 0.75; }
     .popup-loading { font-size: 14px; color: var(--text2); text-align: center; padding: 24px 0; }
@@ -211,7 +212,8 @@
     .done-btn:active { background: rgba(34,197,94,0.22); }
     .outro-card { margin-top: 6px; padding: 20px; background: rgba(34,197,94,0.07); border: 1.5px solid rgba(34,197,94,0.2); border-radius: 16px; }
     .outro-label { font-size: 10px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase; color: var(--green); margin-bottom: 10px; }
-    .outro-text { font-size: 15px; line-height: 1.75; white-space: pre-wrap; }
+    .outro-msg { font-size: 15px; line-height: 1.75; }
+    .outro-card .judge-list { margin-top: 0; padding-top: 0; border-top: none; }
 
     /* ── Loading / Error / Rest ── */
     .loading { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 80vh; gap: 16px; }
@@ -295,10 +297,21 @@
     /* 오늘의 판정 (js/landing.js renderJudgeList) */
     .judge-list { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border); text-align: left; }
     .judge-title { font-size: 12px; font-weight: 800; color: var(--text2); margin-bottom: 8px; }
-    .judge-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 2px 10px; padding: 6px 0; }
-    .judge-row + .judge-row { border-top: 1px dashed #2a2a2a; }
-    .judge-name { font-size: 13px; font-weight: 800; color: var(--text1, #f5f5f5); }
-    .judge-text { font-size: 13px; font-weight: 600; color: var(--text2); margin-left: auto; text-align: right; }
+    .judge-counts { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+    .judge-count { font-size: 12px; font-weight: 800; padding: 3px 9px; border-radius: 20px; background: var(--surface2); color: var(--judge-c); white-space: nowrap; }
+    .judge-row { display: flex; gap: 10px; padding: 10px 0; }
+    .judge-row + .judge-row { border-top: 1px dashed var(--border); }
+    .judge-icon { flex-shrink: 0; font-size: 16px; }
+    .judge-body { flex: 1; min-width: 0; }
+    .judge-name { font-size: 13px; font-weight: 700; color: var(--text1); word-break: keep-all; overflow-wrap: anywhere; }
+    .judge-tag { display: inline-block; font-size: 11px; font-weight: 800; color: var(--judge-c); border: 1px solid var(--judge-c); border-radius: 6px; padding: 0 6px; margin-left: 4px; white-space: nowrap; }
+    .judge-next { font-size: 17px; font-weight: 800; color: var(--judge-c); margin-top: 2px; }
+    .judge-next span { font-size: 12px; font-weight: 700; color: var(--text2); margin-right: 2px; }
+    .judge-old { font-size: 13px; font-weight: 600; color: var(--text2); }
+    .judge-up { --judge-c: var(--accent); }
+    .judge-pass { --judge-c: var(--green); }
+    .judge-goalMiss, .judge-weightCut { --judge-c: #FBBF24; }
+    .judge-floorMiss { --judge-c: #B4B4BA; }
     .status-badge { display: inline-block; background: var(--accent); color: #000; font-size: 11px; font-weight: 900; padding: 4px 11px; border-radius: 20px; letter-spacing: 1.5px; }
     /* 진행 판정 꺼짐 알림 (js/landing.js renderJudgeOffBadge) — 날짜 밑, 꺼져 있을 때만 */
     .judge-off-badge { display: inline-flex; align-items: center; gap: 5px; margin-top: 6px;

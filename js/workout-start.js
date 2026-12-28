@@ -324,6 +324,14 @@ function toggleIntroCard() {
     }
   }
 }
+// 종목별 현재 단계 [{ name, stage }] — 코치 메시지가 앱의 판정과 어긋나지 않게 함께 보낸다 (판정 대상만)
+function buildProgressInfo() {
+  return exercises
+    .flatMap(ex => ex.isSuperset
+      ? (ex.subExercises || []).map(sub => ({ name: sub.displayName || buildDisplayName(sub.name, sub.variation), stage: stageLabel(judgeItem(ex, sub)) }))
+      : [{ name: ex.displayName || buildDisplayName(ex.name, ex.variation), stage: stageLabel(judgeItem(ex)) }])
+    .filter(p => p.stage);
+}
 async function fetchRoutineIntro() {
   const textEl = document.getElementById('introCardText');
   if (!textEl) return;
@@ -331,7 +339,7 @@ async function fetchRoutineIntro() {
   introError = null; // 🆕 재시도 시 이전 에러 초기화
   const condition = document.getElementById('condition')?.value?.trim() || '';
   try {
-    const r = await apiPost({ action: 'getCoaching', type: 'intro', missionData: { mission: missionData, condition } });
+    const r = await apiPost({ action: 'getCoaching', type: 'intro', missionData: { mission: missionData, condition, progress: buildProgressInfo() } });
     introText = r.text || null;
     if (!introText) introError = '코치 메시지를 받지 못했어요.'; // 🆕
   } catch (err) {
@@ -344,7 +352,9 @@ function updateIntroCardContent() {
   const textEl = document.getElementById('introCardText');
   if (!textEl) return;
   if (introText) {
-    textEl.innerHTML = introText.replace(/\n/g, '<br>');
+    // 다시 받기: 컨디션을 나중에 적었을 때 지금 내용으로 새로 받는다 (루틴 운동만)
+    textEl.innerHTML = escXml(introText).replace(/\n/g, '<br>')
+      + (isFreeWorkout ? '' : '<button class="intro-refresh-btn" onclick="fetchRoutineIntro()">🔄 다시 받기</button>');
   } else if (introError) {
     // 🆕 에러 상태를 "로딩 중"과 구분해서 명확히 보여줌 + 재시도 버튼
     textEl.innerHTML = `
