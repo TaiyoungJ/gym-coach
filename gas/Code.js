@@ -644,11 +644,51 @@ function parseOutroText(rawText) {
   return { text, summary };
 }
 
+// ── openWorkoutLogDoc ──────────────────────────────────────
+// 운동 날짜의 연도에 맞는 일지 문서를 연다. 새해 첫 저장 때 "운동일지(연도)" 문서를 자동으로 만든다.
+//   · 2026년까지: 스크립트 속성 WORKOUT_LOG_DOC_ID (기존 문서)
+//   · 2027년부터: 스크립트 속성 WORKOUT_LOG_DOC_ID_<연도> — 없으면 문서를 만들고 ID를 저장
+// 새 문서는 내 드라이브 맨 바깥에 생긴다. 폴더를 옮기거나 이름을 바꿔도 ID는 그대로라 영향이 없다.
+// (폴더 이동·문서 복사까지 하면 드라이브 쓰기 권한을 새로 승인해야 해서 일부러 하지 않음)
+// 연도 문서를 만들거나 열지 못하면 일지가 사라지지 않게 기존 문서에 쓴다.
+const LEGACY_LOG_YEAR = 2026;
+
+function openWorkoutLogDoc(date, props) {
+  const year = parseInt(String(date).substring(0, 4));
+  if (!(year > LEGACY_LOG_YEAR)) return DocumentApp.openById(props.workoutLogDocId);
+  try {
+    return openOrCreateYearLogDoc(year);
+  } catch (err) {
+    Logger.log(`운동일지(${year}) 문서를 열거나 만들지 못해 기존 문서에 저장: ${err.message}`);
+    return DocumentApp.openById(props.workoutLogDocId);
+  }
+}
+
+function openOrCreateYearLogDoc(year) {
+  const store = PropertiesService.getScriptProperties();
+  const key   = `WORKOUT_LOG_DOC_ID_${year}`;
+  const id    = store.getProperty(key);
+  if (id) return DocumentApp.openById(id);
+
+  // 저장 요청이 겹쳐도 문서가 두 개 생기지 않도록 잠그고 다시 확인
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const existing = store.getProperty(key);
+    if (existing) return DocumentApp.openById(existing);
+    const doc = DocumentApp.create(`운동일지(${year})`);
+    store.setProperty(key, doc.getId());
+    return doc;
+  } finally {
+    lock.releaseLock();
+  }
+}
+
 // ── saveWorkoutLog ─────────────────────────────────────────
 function saveWorkoutLog(data, props) {
   const { date, day, routineName, results, outroSummary, conditionSummary } = data;
 
-  const doc  = DocumentApp.openById(props.workoutLogDocId);
+  const doc  = openWorkoutLogDoc(date, props);
   const body = doc.getBody();
   let idx = 0;
 
